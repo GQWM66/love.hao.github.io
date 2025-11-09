@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>love.hao浪漫式弹窗❤️</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", sans-serif;
+        }
+        body {
+            background-color: #f5f5f5;
+            overflow: hidden;
+        }
+        .popup-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .popup {
+            position: absolute;
+            width: 220px;
+            padding: 12px 15px;
+            border-radius: 8px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.15), 
+                        0 3px 8px rgba(0,0,0,0.1),
+                        inset 0 1px 0 rgba(255,255,255,0.7);
+            border: 1px solid rgba(255,255,255,0.9);
+            opacity: 0;
+            transform: scale(0.9) translateY(10px);
+            transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1), 
+                        transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            font-size: 13px;
+            color: #2d3436;
+            z-index: 1;
+            background-image: linear-gradient(to bottom, rgba(255,255,255,0.3), rgba(255,255,255,0));
+        }
+        .popup.active {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+        .popup-close {
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            font-size: 14px;
+            color: #888;
+            cursor: pointer;
+            transition: color 0.2s, transform 0.2s;
+            z-index: 2;
+        }
+        .popup-close:hover {
+            color: #d63031;
+            transform: scale(1.15);
+        }
+        
+        .popup-divider {
+            height: 1px;
+            background: linear-gradient(to right, transparent, rgba(0,0,0,0.12), transparent);
+            margin: 5px 0;
+        }
+        .popup.color1 { background-color: rgba(250,230,235,0.98); }
+        .popup.color2 { background-color: rgba(230,245,240,0.98); }
+        .popup.color3 { background-color: rgba(235,245,255,0.98); }
+        .popup.color4 { background-color: rgba(255,250,235,0.98); }
+        .popup-time {
+            color: #d63031;
+            margin-bottom: 3px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        .popup-message {
+            margin: 4px 0;
+            line-height: 1.4;
+            font-size: 12px;
+        }
+        .popup-author-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .author-avatar {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid rgba(255,255,255,0.9);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .popup-author {
+            color: #555;
+            font-size: 11px;
+            font-style: normal;
+            font-weight: 500;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+    <div class="popup-container" id="popupContainer"></div>
+
+    <audio id="backgroundMusic" loop autoplay>
+        <source src="http://music.163.com/song/media/outer/url?id=2657513867.mp3" type="audio/mpeg">
+        您的浏览器不支持音频播放
+    </audio>
+
+    <script>
+        const messages = [
+            "今天也要充满元气哦~😛",
+            "天天开心,少想些不开心的事😐",
+            "祝你幸福,你也会被人疼的❤️",
+            "好好吃饭,好好休息呀☺️",
+            "生活里的小美好正在等你~😃",
+            "累了就停下来歇一歇~🤨",
+            "平安喜乐,万事胜意😊",
+            "记得多喝温水,照顾好自己🖤",
+            "今天的你也超棒的!❤️",
+            "保持开心,好运会来哒~🖤"
+        ];
+        const author = "fuhao.";
+        const avatarUrl = "https://q1.qlogo.cn/g?b=qq&nk=672874209&s=100"; 
+        let zIndex = 1;
+        const winHeight = window.innerHeight;
+        const winWidth = window.innerWidth;
+        const popupWidth = 220;
+        const popupHeight = 80;
+
+        function getCurrentTime() {
+            const date = new Date();
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hour = String(date.getHours()).padStart(2, '0');
+            const minute = String(date.getMinutes()).padStart(2, '0');
+            return `${year}年${month}月${day}日 ${hour}:${minute}`;
+        }
+
+        function createPopup() {
+            const container = document.getElementById('popupContainer');
+            const popup = document.createElement('div');
+            popup.className = `popup color${Math.floor(Math.random()*4)+1}`;
+            
+            // 优化位置计算:让弹窗覆盖整个可视区(包括底部)
+            // 左右:0 ~ (窗口宽度 - 弹窗宽度)
+            const maxLeft = winWidth - popupWidth;
+            popup.style.left = Math.random() * maxLeft + 'px';
+            // 上下:0 ~ (窗口高度 - 弹窗高度) → 覆盖底部区域
+            const maxTop = winHeight - popupHeight;
+            popup.style.top = Math.random() * maxTop + 'px';
+            
+            popup.style.zIndex = zIndex++;
+
+            popup.innerHTML = `
+                <div class="popup-close">×</div>
+                <div class="popup-time">${getCurrentTime()}</div>
+                <div class="popup-divider"></div>
+                <div class="popup-message">${messages[Math.floor(Math.random()*messages.length)]}</div>
+                <div class="popup-divider"></div>
+                <div class="popup-author-wrap">
+                    <img src="${avatarUrl}" class="author-avatar" alt="作者头像">
+                    <div class="popup-author">作者:${author}</div>
+                </div>
+            `;
+
+            container.appendChild(popup);
+            setTimeout(() => popup.classList.add('active'), Math.random()*100);
+
+            const closeBtn = popup.querySelector('.popup-close');
+            closeBtn.onclick = function() {
+                popup.style.opacity = 0;
+                popup.style.transform = 'scale(0.9) translateY(10px)';
+                setTimeout(() => popup.remove(), 300);
+            };
+        }
+
+       
+        function startPopupLoop() {
+            createPopup();
+            setTimeout(startPopupLoop, Math.random()*200 + 100);
+        }
+
+        window.onload = function() {
+            const music = document.getElementById('backgroundMusic');
+            music.play().catch(err => console.log('音频自动播放失败:', err));
+            startPopupLoop();
+        };
+    </script>
+</body>
+</html>
